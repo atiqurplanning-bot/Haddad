@@ -166,7 +166,8 @@ body.view #mod input.wo,body.view #mod input.eo{pointer-events:none;background:#
 <div id="nav"><span class="brand">&#9638; Columbia Loading Plan</span><div class="tabs"><button id="b1" class="on" onclick="go(1)">Dashboard</button><button id="b4" onclick="go(4)">Line Plan</button><button id="b6" onclick="go(6)">Line Loading</button><button id="b5" onclick="go(5)">Ready Plan</button><button id="b2" onclick="go(2)">Upload</button></div><b id="st"></b><label id="sessW" title="Fall and Spring are completely separate plans">Session <select id="sess"><option value="Fall">Fall</option><option value="Spring">Spring</option></select></label><button id="adm" type="button" title="Admin login">&#128274; Admin</button><span style="color:#93c5fd;font-size:10px;margin:0 0 12px 10px">v4</span></div>
 <div id="pUp" style="display:none">
 <div class="uc uL">
-<div class="box"><h3>Buyer and Seasons</h3><label>Buyer name <input id="nmB" type="text"></label> <label>Season 1 <input id="nm1" type="text" style="width:110px"></label> <label>Season 2 <input id="nm2" type="text" style="width:110px"></label> <button type="button" onclick="saveNames()">Save names</button> <b id="nmMsg"></b></div>
+<div class="box"><h3>Buyer and Seasons</h3><label>Buyer name <input id="nmB" type="text"></label> <label>Season 1 <input id="nm1" type="text" style="width:110px"></label> <label>Season 2 <input id="nm2" type="text" style="width:110px"></label> <button type="button" onclick="saveNames()">Save names</button> <b id="nmMsg"></b>
+<div style="margin-top:12px"><img id="icoPv" alt="Current icon" width="32" height="32" style="vertical-align:middle;border-radius:6px"> <label>Tab icon <input type="file" accept="image/*" onchange="pickIcon(this)"></label> <button type="button" class="sec sm" onclick="sendIcon('')">Remove icon</button> <b id="icoMsg"></b></div></div>
 <div class="box"><h3><i class="n">1</i>CPR Plan</h3><input type="file" id="fp" accept=".xlsx,.xls,.csv"> <button onclick="load()">Load Plan</button> <button class="ok" onclick="dlTpl()" title="Download an empty Excel template for the CPR plan">&#11015; Download CPR Plan Template</button> <b id="upi" style="margin-left:12px"></b><br><br>
 <label>Working hour <input type="number" id="hrs" value="10" style="width:60px"></label>
 <label>Manpower for all styles <input type="number" id="mall" value="52" style="width:60px"> <button onclick="applyMan()" class="sm">Apply</button></label>
@@ -323,13 +324,14 @@ try { KEY = sessionStorage.getItem('llp_key') || ''; } catch (e) {}
 </script>
 
 <script>
-var BN={buyer:'Columbia',Fall:'Fall',Spring:'Spring'},ICO0=null;
+var BN={buyer:'Columbia',Fall:'Fall',Spring:'Spring',icon:''},ICO0=null;
 function LBL(k){return BN[k]||k}
 function favFor(n){var c=document.createElement('canvas');c.width=c.height=180;var x=c.getContext('2d');x.fillStyle='#1e3a8a';x.fillRect(0,0,180,180);
 x.fillStyle='#fff';x.font='bold 84px sans-serif';x.textAlign='center';x.textBaseline='middle';
 x.fillText(n.split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase(),90,96);return c.toDataURL('image/png')}
 function applyNames(o){
   if(o)['buyer','Fall','Spring'].forEach(function(k){if(o[k])BN[k]=String(o[k])});
+  if(o&&typeof o.icon==='string')BN.icon=o.icon.indexOf('data:image/')===0?o.icon:'';
   var t=BN.buyer+' Loading Plan';document.title=t+' - '+LBL(SESSION);
   var br=document.querySelector('#nav .brand');
   if(br){br.textContent='\u25A6 '+t+' ';var s=document.createElement('span');s.className='sessTag';s.textContent=LBL(SESSION);br.appendChild(s)}
@@ -337,8 +339,33 @@ function applyNames(o){
   var w=document.getElementById('sessW');if(w)w.title=LBL('Fall')+' and '+LBL('Spring')+' are completely separate plans';
   var L=[].slice.call(document.querySelectorAll('link[rel*="icon"]'));
   if(!ICO0)ICO0=L.map(function(l){return l.href});
-  var f=BN.buyer.toLowerCase()==='columbia'?null:favFor(BN.buyer);L.forEach(function(l,i){l.href=f||ICO0[i]});
+  var f=BN.icon||(BN.buyer.toLowerCase()==='columbia'?null:favFor(BN.buyer));
+  var pv=document.getElementById('icoPv');if(pv)pv.src=f||ICO0[0]||'';L.forEach(function(l,i){l.href=f||ICO0[i]});
   [['nmB','buyer'],['nm1','Fall'],['nm2','Spring']].forEach(function(p){var el=document.getElementById(p[0]);if(el)el.value=BN[p[1]]});
+}
+function sendIcon(data){
+  var msg=document.getElementById('icoMsg');
+  if(!KEY)return alert('Open your website and log in as Admin to change the icon.');
+  msg.textContent='Saving...';
+  fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'icon',key:KEY,icon:data})})
+   .then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error);applyNames({icon:data});cacheNames();msg.textContent=data?'Icon saved \u2714':'Icon removed \u2714'})
+   .catch(function(e){msg.textContent='Not saved: '+e.message+' (is the new script deployed?)'});
+}
+function pickIcon(inp){
+  var f=inp.files[0];if(!f)return;inp.value='';
+  var img=new Image(),u=URL.createObjectURL(f);
+  img.onerror=function(){URL.revokeObjectURL(u);alert('That file is not an image the browser can read.')};
+  img.onload=function(){
+    var data='',sizes=[96,64,48,32];
+    for(var i=0;i<sizes.length;i++){
+      var n=sizes[i],c=document.createElement('canvas');c.width=c.height=n;
+      var k=n/Math.max(img.width,img.height),w=img.width*k,h=img.height*k;
+      c.getContext('2d').drawImage(img,(n-w)/2,(n-h)/2,w,h);data=c.toDataURL('image/png');
+      if(data.length<=8500)break;
+    }
+    URL.revokeObjectURL(u);sendIcon(data);
+  };
+  img.src=u;
 }
 function cacheNames(){try{localStorage.setItem('llp_names',JSON.stringify(BN))}catch(e){}}
 function saveNames(){
