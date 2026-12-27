@@ -165,7 +165,7 @@ body.view #mod input.wo,body.view #mod input.eo{pointer-events:none;background:#
 </head><body>
 <div id="boot" style="background:#dc2626;color:#fff;padding:10px 18px;font-weight:600;font-size:14px">The script has not started. If this red bar stays on screen, the script part of Index.html did not run: the file may be incomplete (pasted only partly), or a browser extension is blocking it. [v4]</div>
 <style>.bs{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin:14px 18px}.bs .box{margin:0}#chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}button.chip{height:auto;line-height:1.4;background:#e0e7ff;color:#1e3a8a;border-radius:999px;padding:4px 12px}button.chip.on{background:#1e3a8a;color:#fff}</style>
-<div id="nav"><span class="brand">&#9638; Columbia Loading Plan</span><div class="tabs"><button id="b1" class="on" onclick="go(1)">Dashboard</button><button id="b4" onclick="go(4)">Line Plan</button><button id="b5" onclick="go(5)">Ready Plan</button><button id="b7" onclick="go(7)">Analysis</button><button id="b6" onclick="go(6)">Line Loading</button><button id="b2" onclick="go(2)">Upload</button></div><b id="st"></b><label id="sessW" title="Fall and Spring are completely separate plans">Session <select id="sess"><option value="Fall">Fall</option><option value="Spring">Spring</option></select></label><button id="adm" type="button" title="Admin login">&#128274; Admin</button><span style="color:#93c5fd;font-size:10px;margin:0 0 12px 10px">v4</span></div>
+<div id="nav"><span class="brand">&#9638; Columbia Loading Plan</span><div class="tabs"><button id="b1" class="on" onclick="go(1)">Dashboard</button><button id="b4" onclick="go(4)">Line Plan</button><button id="b5" onclick="go(5)">Ready Plan</button><button id="b7" onclick="go(7)">Analysis</button><button id="b6" onclick="go(6)">Line Loading</button><button id="b2" onclick="go(2)">Upload</button></div><b id="st"></b><label id="sessW" title="Fall and Spring are completely separate plans">Session <select id="sess"><option value="Fall">Fall</option><option value="Spring">Spring</option></select></label><button id="adm" type="button" title="Login">&#128274; Login</button><span style="color:#93c5fd;font-size:10px;margin:0 0 12px 10px">v4</span></div>
 <div id="pUp" style="display:none">
 <div class="uc uL">
 <div class="bs"><div class="box"><h3>Buyer</h3><label>Buyer name <input id="nmB" type="text"></label> <button type="button" onclick="saveNames()">Save name</button> <b id="nmMsg"></b>
@@ -263,15 +263,20 @@ try { KEY = sessionStorage.getItem('llp_key') || ''; } catch (e) {}
   }, true);
 
   /* ---- Admin button + password box ---- */
-  ab.innerHTML = ADMIN ? '&#128275; Admin: ON (Log out)' : '&#128274; Admin';
+  ab.innerHTML = ADMIN ? '&#128275; Log out' : '&#128274; Login';
   ab.className = ADMIN ? 'on' : '';
   var bg = document.createElement('div'); bg.id = 'admBg';
-  bg.innerHTML = '<div id="admBx"><h3>Admin login</h3><p>Enter the admin password to edit the plan.</p>' +
-    '<input type="password" id="admPw" placeholder="Password" autocomplete="current-password"><div id="admEr"></div>' +
+  bg.innerHTML = '<div id="admBx"><h3>Login</h3><p>Enter the password to edit the plan.</p>' +
+    '<div style="position:relative"><input type="password" id="admPw" placeholder="Password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding-right:44px;margin:0"><button type="button" id="admEye" aria-label="Show password" title="Show password" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;box-shadow:none;padding:4px 8px;color:#475569;cursor:pointer;line-height:0"></button></div><div id="admEr"></div>' +
     '<div class="r"><button type="button" class="sec" id="admNo">Cancel</button><button type="button" id="admGo">Login</button></div></div>';
   document.body.appendChild(bg);
+  function eye(show) {
+    var i = document.getElementById('admPw'), b = document.getElementById('admEye'), t = show ? 'Hide password' : 'Show password';
+    i.type = show ? 'text' : 'password'; b.title = t; b.setAttribute('aria-label', t);
+    b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>' + (show ? '<path d="M3 3l18 18"/>' : '') + '</svg>';
+  }
   function closeBox() { bg.style.display = 'none'; }
-  function openBox() { document.getElementById('admPw').value = ''; document.getElementById('admEr').textContent = ''; bg.style.display = 'flex'; document.getElementById('admPw').focus(); }
+  function openBox() { eye(false); document.getElementById('admPw').value = ''; document.getElementById('admEr').textContent = ''; bg.style.display = 'flex'; document.getElementById('admPw').focus(); }
   function tryLogin() {
     var pw = document.getElementById('admPw').value, er = document.getElementById('admEr'), go = document.getElementById('admGo');
     if (!pw) { er.textContent = 'Please enter the password.'; return; }
@@ -287,6 +292,7 @@ try { KEY = sessionStorage.getItem('llp_key') || ''; } catch (e) {}
     if (ADMIN) { try { sessionStorage.removeItem('llp_key'); } catch (e) {} location.reload(); }
     else openBox();
   };
+  document.getElementById('admEye').onclick = function () { eye(document.getElementById('admPw').type === 'password'); document.getElementById('admPw').focus(); };
   document.getElementById('admGo').onclick = tryLogin;
   document.getElementById('admNo').onclick = closeBox;
   document.getElementById('admPw').onkeydown = function (e) { if (e.key === 'Enter') tryLogin(); if (e.key === 'Escape') closeBox(); };
@@ -314,7 +320,7 @@ try { KEY = sessionStorage.getItem('llp_key') || ''; } catch (e) {}
     }
     req.then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) {
-        if (j.error === 'Wrong password') { try { sessionStorage.removeItem('llp_key'); } catch (e) {} alert('The admin password is no longer valid. Please log in again.'); }
+        if (j.error === 'Wrong password') { try { sessionStorage.removeItem('llp_key'); } catch (e) {} alert('The password is no longer valid. Please log in again.'); }
         throw new Error(j.error || 'Server error');
       }
       ok(name === 'loadState' ? j.data : true);
@@ -350,7 +356,7 @@ function seasonUI(){
 function createSeason(){
   var i=document.getElementById('nsn'),n=i.value.trim(),m=document.getElementById('nsMsg'),a=n.toLowerCase();
   if(!n)return;
-  if(!KEY)return alert('Log in as Admin to create a season.');
+  if(!KEY)return alert('Log in to create a season.');
   if(SESSIONS.some(function(k){var b=LBL(k).toLowerCase();return a.indexOf(b)>-1||b.indexOf(a)>-1||k.toLowerCase()===a}))return alert('This name is too close to an existing season. One name must not contain another.');
   m.textContent='Creating...';
   fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'addSeason',key:KEY,name:n})})
@@ -360,7 +366,7 @@ function createSeason(){
 }
 function deleteSeason(){
   var n=SESSION,l=LBL(n),m=document.getElementById('nsMsg');
-  if(!KEY)return alert('Log in as Admin to delete a season.');
+  if(!KEY)return alert('Log in to delete a season.');
   var t=prompt('Delete season "'+l+'"? All its data will be erased permanently, so download the Ready Plan first. Production output is not affected.\n\nType '+l+' to confirm.');
   if(t===null)return;
   if(t.trim()!==l)return alert('The name did not match. Nothing was deleted.');
@@ -388,7 +394,7 @@ function applyNames(o){
 }
 function sendIcon(data){
   var msg=document.getElementById('icoMsg');
-  if(!KEY)return alert('Open your website and log in as Admin to change the icon.');
+  if(!KEY)return alert('Open your website and log in to change the icon.');
   msg.textContent='Saving...';
   fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'icon',key:KEY,icon:data})})
    .then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error);applyNames({icon:data});cacheNames();msg.textContent=data?'Icon saved \u2714':'Icon removed \u2714'})
@@ -414,7 +420,7 @@ function cacheNames(){try{localStorage.setItem('llp_names',JSON.stringify(BN))}c
 function saveNames(){
   var o={buyer:document.getElementById('nmB').value.trim(),Fall:BN.Fall,Spring:BN.Spring},msg=document.getElementById('nmMsg');
   if(!o.buyer)return alert('Fill the buyer name.');
-  if(!KEY)return alert('Log in as Admin to change the name.');
+  if(!KEY)return alert('Log in to change the name.');
   msg.textContent='Saving...';
   fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'settings',key:KEY,names:o})})
    .then(function(r){return r.json()}).then(function(r){if(!r.ok)throw new Error(r.error);applyNames(o);cacheNames();msg.textContent='Saved \u2714'})
